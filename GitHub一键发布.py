@@ -11,8 +11,8 @@
     python GitHub一键发布.py --public        # 公开仓库
     python GitHub一键发布.py --pages        # 公开仓库 + 开启 GitHub Pages（记分卡在线可访问）
 
-前置：本机已装 git；本目录已 init 并 commit（见 提交与验收清单.md）。
-脚本会：校验工作区 → 创建远端仓库 → 推送 main → 回读 API 验证可访问 → 打印验收链接。
+前置：本机已装 git。脚本会自动初始化本地仓库（兼容从压缩包解压后直接发布）。
+脚本会：校验/初始化 → 创建远端仓库 → 推送 main → 回读 API 验证可访问 → 打印验收链接。
 """
 import json
 import os
@@ -74,8 +74,21 @@ def main():
         return 2
 
     if not (ROOT / ".git").exists():
-        print("未发现 .git：请先执行 git init && git add . && git commit -m \"...\"")
-        return 2
+        # 兼容从资料压缩包解压后直接发布的场景
+        print("[0] 未发现 .git，自动初始化本地仓库并提交")
+        git("init", "-q")
+        if not git("config", "user.name", check=False):
+            git("config", "user.name", USER)
+        if not git("config", "user.email", check=False):
+            git("config", "user.email", f"{USER}@users.noreply.github.com")
+        git("add", ".")
+        r = subprocess.run(["git", "commit", "-q", "-m",
+                            "feat: 题目E 上市公司财务风险预警与可解释记分卡（202364066 王博闻）"],
+                           cwd=str(ROOT), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            print("    本地提交失败：" + r.stderr.strip()[-300:])
+            return 2
     branch = git("branch", "--show-current") or "main"
     status = git("status", "--porcelain")
     if status:
