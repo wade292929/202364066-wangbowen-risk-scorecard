@@ -1,0 +1,27 @@
+﻿字段,来源表,含义,数值时点,预测时点可得性,判定,判断依据
+company_id,company_info,静态标识,可得,是,剔除,公司编号是主键标识，不是年报披露信息，入模会造成公司记忆
+company_name,company_info,静态标识,可得,是,剔除,虚构名称，与风险无关，入模属噪声变量
+industry,company_info,静态属性,可得,是,仅用于行业标准化对照,行业本身不进入主模型；作为分组变量做标准化对照实验，避免歧视性变量
+region,company_info,静态属性,可得,是,剔除,注册地属地域属性，直接入模有歧视性变量风险，且无披露时点差异
+listing_year,company_info,静态属性,可得,是,派生后使用,仅用于计算上市年限，本身不直接入模
+employees,company_info,年报披露的员工人数,t 年年报可得,是,剔除,规模代理与总资产对数高度重复；保留会放大规模维度权重
+year,financial_panel,时间标识,可得,是,仅作时间切分键,年份不是财务信息；作特征会把未来时间信息带进训练，且滚动验证需按年份切分
+revenue,financial_panel,t 年营业收入,t 年年报可得,是,保留,利润表项目，年报披露时点已可得
+total_assets,financial_panel,t 年末总资产,t 年年报可得,是,保留,资产负债表项目；缺失率 0.42%，按行业中位数填补，不填 0
+total_liabilities,financial_panel,t 年末总负债,t 年年报可得,是,保留,资产负债表项目，用于杠杆率
+current_assets,financial_panel,t 年末流动资产,t 年年报可得,是,保留,资产负债表项目；缺失率 1.25%
+current_liabilities,financial_panel,t 年末流动负债,t 年年报可得,是,保留,资产负债表项目；缺失率 2.08%
+inventory,financial_panel,t 年末存货,t 年年报可得,是,保留,年报附注项目
+receivables,financial_panel,t 年末应收账款,t 年年报可得,是,保留,年报附注项目
+cash,financial_panel,t 年末货币资金,t 年年报可得,是,保留,年报附注项目
+net_profit,financial_panel,t 年净利润,t 年年报可得,是,保留,利润表项目
+gross_profit,financial_panel,t 年毛利,t 年年报可得,是,保留,利润表项目
+operating_cash_flow,financial_panel,t 年经营现金流净额,t 年年报可得,是,保留,现金流量表项目
+interest_expense,financial_panel,t 年利息费用,t 年年报附注可得,是,保留,年报财务费用附注；缺失率 2.08%，不得按 0 填补
+ebit,financial_panel,t 年息税前利润,t 年年报可得,是,保留,利润表推导项目
+equity,financial_panel,t 年末所有者权益,t 年年报可得,是,保留,资产负债表项目
+revenue_prev,financial_panel,t−1 年营业收入,t−1 年报已披露,是,保留并校验,已逐行与该公司上一年度 revenue 核对，98.1% 完全吻合（其余为缺失），确认为历史值而非未来值
+net_profit_prev,financial_panel,t−1 年净利润,t−1 年报已披露,是,保留并校验,已逐行与该公司上一年度 net_profit 核对，100% 吻合，确认为历史值
+audit_opinion,financial_panel,t 年报审计意见,与 t 年报同日披露,是,保留,年报审计报告随年报同时披露，预测时点可得；不得替换为事后非标名单
+pledge_ratio,financial_panel,控股股东年末质押比例,t 年年报附注可得,是,保留（做敏感性对照）,只用年末快照；若改用实时或 t+1 年质押数据即构成未来信息泄漏，故另做剔除该字段的对照实验
+risk_label,financial_panel,t+1 年是否被风险警示,预测时点不可得,否,剔除,标签本身，即预测答案；任何标签或其衍生变量均不得作为特征
