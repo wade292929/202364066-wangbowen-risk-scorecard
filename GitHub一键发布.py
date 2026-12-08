@@ -206,7 +206,7 @@ def main():
 
     url_base = f"https://github.com/{USER}/{repo}"
     zip_url = f"{url_base}/archive/refs/heads/main.zip"
-    pages_url = (f"`https://{USER}.github.io/{repo}/index.html`（约 1—2 分钟后生效）"
+    pages_url = (f"`https://{USER}.github.io/{repo}/index.html`（首次构建约 1—2 分钟；未生效时双击 `03_应用/index.html` 等效）"
                  if pages else "未开启 Pages；双击 `03_应用/index.html` 即可运行，无需登录")
     print("[4] 回填提交清单")
     fill_checklist(url_base, zip_url, pages_url, public, repo)
@@ -225,7 +225,8 @@ def main():
 
     print("[6] 推送源码（token 仅在本次命令中使用，不落盘）")
     push_url = f"https://{USER}:{TOKEN}@github.com/{USER}/{repo}.git"
-    r = subprocess.run(["git", "push", "-u", push_url, f"{branch}:main"], cwd=str(ROOT),
+    # 不带 -u：避免把含 token 的 URL 写进 .git/config 的 branch.<name>.remote
+    r = subprocess.run(["git", "push", push_url, f"{branch}:main"], cwd=str(ROOT),
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = safe((r.stdout + r.stderr).strip())
     print("    " + (out.splitlines()[-1] if out else "(无输出)"))

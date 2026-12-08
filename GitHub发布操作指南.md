@@ -95,6 +95,8 @@ python GitHub一键发布.py --public
 
 参数：`--public` 建公开仓库；`--pages` 公开仓库并开启 GitHub Pages（生成记分卡在线预览链接）；`--no-prompt` 无人值守（凭据必须来自环境变量）。
 
+> 关于在线预览：GitHub Pages 的源目录只接受仓库根目录 `/` 或 `/docs`，不接受 `03_应用` 这类自定义目录。因此脚本在 `--pages` 模式下会把单文件记分卡复制一份到仓库根目录 `index.html`，与 `03_应用/index.html` 内容完全相同；首次构建约需 1—2 分钟，未生效时双击 `03_应用/index.html` 即可等效验收。
+
 ## 收尾（安全）
 
 作业提交完成后，到 GitHub → Settings → Developer settings → Personal access tokens，**Revoke** 掉这个临时 token。脚本不会把 token 写进任何文件，输出里也会把 token 替换成 `***TOKEN***`。
