@@ -17,6 +17,7 @@ import getpass
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -167,6 +168,14 @@ def main():
         return 2
     public, pages = cred
 
+    if pages:
+        # GitHub Pages 的 source.path 只接受 "/" 或 "/docs"，不接受 03_应用 这类自定义目录。
+        # 因此在仓库根目录放一份单文件记分卡副本，作为在线预览入口（随本次提交一起推送）。
+        src_html = ROOT / "03_应用" / "index.html"
+        if src_html.exists():
+            shutil.copy2(src_html, ROOT / "index.html")
+            print("    已准备根目录 index.html（GitHub Pages 入口）")
+
     print("\n[1] 校验 PAT")
     if not verify_token():
         return 1
@@ -231,11 +240,21 @@ def main():
         git("remote", "add", "origin", clean)
 
     if pages:
-        print("[7] 开启 GitHub Pages（03_应用 目录）")
+        print("[7] 开启 GitHub Pages（仓库根目录）")
         code, body = api("POST", f"/repos/{USER}/{repo}/pages",
-                         {"source": {"branch": "main", "path": "/03_应用"}})
-        print("    " + ("已提交 Pages 配置" if code in (201, 204, 409)
+                         {"source": {"branch": "main", "path": "/"}})
+        ok_pages = code in (201, 204, 409)
+        print("    " + ("已提交 Pages 配置" if ok_pages
                        else f"HTTP {code}，可稍后在仓库 Settings→Pages 手动开启"))
+        if not ok_pages:
+            # 避免《提交与验收清单.md》和最终打印里留下打不开的预览链接
+            pages_url = "未开启 Pages；双击 `03_应用/index.html` 即可运行，无需登录"
+            fill_checklist(url_base, zip_url, pages_url, public, repo)
+            git("add", ".")
+            subprocess.run(["git", "commit", "-q", "-m", "chore: 修正 Pages 预览链接"],
+                           cwd=str(ROOT), capture_output=True)
+            subprocess.run(["git", "push", push_url, f"{branch}:main"],
+                           cwd=str(ROOT), capture_output=True)
 
     print("[8] 回读验证仓库可访问")
     code, body = api("GET", f"/repos/{USER}/{repo}")
